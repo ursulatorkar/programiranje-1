@@ -183,40 +183,77 @@ class Sudoku:
     # =========================================================================
 
     # --- 1. naloga: ali je številka že uporabljena? --------------------------
-
+# self predstavlja objekt tega sudokuja, self.mreza bo cela mreza ki je seznam 9 seznamov, vsak notranji seznam pa 9 elementov
+#
     def ni_v_vrstici(self, vrstica: int, stevilka: int) -> bool:
         """Vrne True, če se `stevilka` še NE pojavi v dani vrstici."""
-        raise NotImplementedError()
-
+        return stevilka not in self.vrstica(vrstica)
+    # self.vrstica(i) vrne seznam 9 vrednosti v vrstici, in preveri, 
+    # ali je številka v seznamu, not in pa obratno. Ker nas zanima, ali je številka še ni, uporabimo not in.
+    # Stolpec in škatla delujeta enako, le da uporabimo self.stolpec(...) in self.skatla(...).
+    
     def ni_v_stolpcu(self, stolpec: int, stevilka: int) -> bool:
         """Vrne True, če se `stevilka` še NE pojavi v danem stolpcu."""
-        raise NotImplementedError()
+        return stevilka not in self.stolpec(stolpec)
+
+    # loh bi dal tudi return all(self[mesto] != stevilka for mesto in self.polja_v_skatli(skatla))
 
     def ni_v_skatli(self, skatla: int, stevilka: int) -> bool:
         """Vrne True, če se `stevilka` še NE pojavi v dani škatli (0-8).
         Namig: `self.polja_v_skatli(skatla)`."""
-        raise NotImplementedError()
+        return stevilka not in self.skatla(skatla)
 
     def lahko_postavim(self, vrstica: int, stolpec: int, stevilka: int) -> bool:
         """Vrne True, če lahko `stevilka` postavimo na (prazno) mesto
         (vrstica, stolpec), ne da bi kršili pravila.
         Namig: `self.stevilka_skatle(vrstica, stolpec)`."""
-        raise NotImplementedError()
+        skatla = self.stevilka_skatle(vrstica, stolpec)
+        return(
+            self.ni_v_vrstici(vrstica, stevilka) and
+            self.ni_v_stolpcu(stolpec, stevilka) and
+            self.ni_v_skatli(skatla, stevilka)
+        )
+
+    # lahko_postavim z stevilka_skatle najprej izračuna, v kateri škatli je polje, 
+    # nato pa z and združi vse tri pogoje. Številko lahko postavimo samo, če je ni ne v vrstici ne v stolpcu ne v škatli.
+
 
     # --- 2. naloga: kandidati -------------------------------------------------
+
+    #To je izpeljani seznam (list comprehension): 
+    # za vsako številko od 1 do 9 vzamemo tiste, ki jih lahko postavimo. Ker STEVILKE gre po vrsti, je seznam že urejen.
 
     def kandidati(self, vrstica: int, stolpec: int) -> list[int]:
         """Vrne urejen seznam vseh številk, ki jih lahko postavimo na
         prazno mesto (vrstica, stolpec)."""
-        raise NotImplementedError()
-
+        mozne = []
+        for stevilka in STEVILKE:
+            if self.lahko_postavim(vrstica, stolpec, stevilka):
+                mozne.append(stevilka)
+        return mozne
+    # tu gledas da ne delas nepotrebnih korakov, za vsako stevilko kle preverimo ce lahko gre
     # --- 3. naloga: ali je sudoku pravilno rešen? -----------------------------
 
     def je_veljavna_resitev(self) -> bool:
         """Vrne True, če je mreža polna in v vsaki vrstici, stolpcu in škatli
         nastopa vsaka od številk 1-9 natanko enkrat.
         Namig: `self.vrstica(i)`, `self.stolpec(i)`, `self.skatla(i)`."""
-        raise NotImplementedError()
+        mnozica_stevilk = set(STEVILKE)
+        for i in range(VELIKOST):
+            if (
+                set(self.vrstica(i)) != mnozica_stevilk or
+                set(self.stolpec(i)) != mnozica_stevilk or
+                set(self.skatla(i)) != mnozica_stevilk
+            ):
+                return False
+        return True
+
+
+    # "Vrne True, če je mreža polna in v vsaki vrstici, stolpcu in škatli
+    # nastopa vsaka od številk 1-9 natanko enkrat.
+    # tu uporabimo mnozice ker je bolj k seznam, vrstni redi nas potem ne bodo zanimali
+    # definiramo novo mnozico, zanima nas pogoj k ga prevermo z for k gre ces VELIKOST stolpcev, vrstic in skatel od 0 do 8
+    # mi zelimo vrnit TRUE ce je vsak pogoj pravilen v vsakem koraku pregledamo vrstico i, stolpec i in škatlo i.
 
     # --- 4. naloga: preprosto sestopanje -------------------------------------
 
@@ -234,18 +271,49 @@ class Sudoku:
             # TODO: če lahko številko postavimo na to mesto, jo postavimo
             #       in poskusimo rešiti preostanek sudokuja. Če nam uspe,
             #       vrnemo True, sicer moramo mesto spet izprazniti.
-            raise NotImplementedError()
+            if self.lahko_postavim(vrstica, stolpec, stevilka):
+                self[mesto] = stevilka # lahko tut self[vrstica, stolpec] = stevilka ali self.vrstica[stolpec] = stevilka
+                # zdej zelimo rpevert ce se stvar v preostanku resi:
+                if self.resi_sestopanje():
+                    return True
+            self[mesto] = None # ce je prejsna stevilka napcana hocmo zbrisat stvilko in damo mesto kot prazno
         return False
+
+# na vsakem koraku vzamemo eno prazno mesto in za to prazno mesto pogledamo vsako mozno stevilko in ce je mozna jo vstzavimo
+# in potem rekurzirvno klicemo ta korak z enim praznim mestom manj
+# Če rekurzija vrne True, je rešen ves sudoku in uspeh posredujemo navzgor.
+# Če ne, mesto izpraznimo (None) in poskusimo naslednjo številko. Zato po neuspehu mreža ostane taka, kot je bila (to preverja tudi test).
+# Če ne gre nobena številka, vrnemo False in sestopi klic eno raven višje. 
+
+# to je zlo zamudno, bols bi blo da gledamo preko moznih stevilk ne pa preko vseh <-- to je BRANCH AND CUT
+# pri tem si smiselno razdelimo mozne resitve in ce negre takoj nehamo resevat - tega nam prva resitev ne omogoca --> glej naloge naprej
 
     # --- 5. naloga: vsi kandidati naenkrat ------------------------------------
 
     def vsi_kandidati(self) -> dict[Mesto, list[int]]:
         """Vrne slovar, ki vsakemu praznemu mestu priredi seznam kandidatov."""
-        raise NotImplementedError()
+        kandidati = {}
+        for mesto in self.prazna_mesta():
+            kandidati[mesto] = self.kandidati(mesto[0], mesto[1])
+        return kandidati
+
+    # V zanki je mesto ena taka terka, npr. (0, 2):
+
+# mesto[0] je prvi element terke, torej vrstica (tu 0);
+# mesto[1] je drugi element, torej stolpec (tu 2).
+
+
 
     def naslednje_mesto(self, kandidati: dict[Mesto, list[int]]) -> Mesto | None:
-        raise NotImplementedError()
+        najboljse = None
+        # sprehodio se cez seznam
+        for mesto in kandidati:
+            if najboljse is None or len(kandidati[mesto]) < len(kandidati[najboljse]):
+                najboljse = mesto
+        return najboljse
 
+# kandidati je slovar, zanka gre čez njegove ključe, torej čez prazna mesta
+# 
     # --- 6. naloga: razveji in omeji -----------------------------------------
 
     def resi_razveji_in_omeji(self) -> bool:
@@ -255,7 +323,28 @@ class Sudoku:
         povrne v začetno stanje).
         Namig: začnite s kopijo `resi_sestopanje` in jo spremenite."""
         self.korak()  # štetje korakov - pustite to vrstico
-        raise NotImplementedError()
+        kandidati = self.vsi_kandidati() # slovar kandidatov
+        mesto = self.naslednje_mesto(kandidati) # tu izberemo najbolsega s to funkcijo, mormo si pa prej se zracunat slovar kandidatov
+        
+        if mesto is None:
+            # Ni več praznih mest - sudoku je rešen.
+            return True
+        
+        vrstica, stolpec = mesto
+        for stevilka in self.kandidati(vrstica, stolpec):
+            self[mesto] = stevilka # lahko tut self[vrstica, stolpec] = stevilka ali self.vrstica[stolpec] = stevilka
+                # zdej zelimo rpevert ce se stvar v preostanku resi:
+            if self.resi_razveji_in_omeji():
+                return True
+            
+            self[mesto] = None # ce je prejsna stevilka napcana hocmo zbrisat stvilko in damo mesto kot prazno
+        return False
+
+    # Koda je enaka kot pri sestopanju, z dvema razlikama:
+
+# Razveji: ne vzamemo prvega praznega mesta, ampak tisto z najmanj kandidati. Če ima mesto en sam kandidat, ni ugibanja.
+# Omeji: če ima kakšno mesto 0 kandidatov, ga min izbere prvega, zanka se ne izvede in takoj vrnemo False. 
+# Slabo vejo tako opustimo že zgodaj, ne šele čez veliko korakov.
 
     # --- 7. naloga: hitrejše iskanje vseh kandidatov --------------------------
     #
@@ -265,13 +354,55 @@ class Sudoku:
 
     def vsi_kandidati_hitro(self) -> dict[Mesto, list[int]]:
         """Isto kot `vsi_kandidati`, vendar hitreje."""
-        raise NotImplementedError()
+        v_vrstici = [set() for _ in range(VELIKOST)]
+        v_stolpcu = [set() for _ in range(VELIKOST)]
+        v_skatlo = [set() for _ in range(VELIKOST)]
+        prazne = []
+
+        for i in range(VELIKOST):
+            for j in range(VELIKOST):
+                stevilka = self.mreza[i][j]
+                if stevilka is None: # ce nimamo stevilke damo to v prazne
+                    prazne.append((i, j))
+                else: # ce mamo stevilko jo dodamo v i-to vrstic, j-ti solpec in pravilno skatlo
+                    v_vrstici[i].add(stevilka)
+                    v_stolpcu[j].add(stevilka)
+                    v_skatlo[self.stevilka_skatle(i, j)].add(stevilka)
+
+        vse_stevilke = set(STEVILKE)
+
+        return {
+            (i, j): sorted(vse_stevilke - v_vrstici[i] - v_stolpcu[j] - v_skatlo[self.stevilka_skatle(i, j)])
+            for (i, j) in prazne
+        }
+
+    # očasna verzija za vsako prazno polje znova pregleda njegovo vrstico, stolpec in škatlo, 
+    # tako da isto vrstico pregleda tudi 9-krat. Hitra verzija:
+
+# vsako vrstico, stolpec in škatlo pregleda samo enkrat in si uporabljene številke shrani v množico (set);
+# za vsako polje z | (unija množic) združi tri množice in vzame številke, ki niso v njih.                    
+
 
     def resi_razveji_in_omeji_hitro(self) -> bool:
         """Enako kot `resi_razveji_in_omeji`, le da uporablja
         `vsi_kandidati_hitro`. Naredi ENAKO korakov, a je hitrejša."""
         self.korak()  # štetje korakov - pustite to vrstico
-        raise NotImplementedError()
+        kandidati = self.vsi_kandidati_hitro() # slovar kandidatov
+        mesto = self.naslednje_mesto(kandidati) # tu izberemo najbolsega s to funkcijo, mormo si pa prej se zracunat slovar kandidatov
+        
+        if mesto is None:
+            # Ni več praznih mest - sudoku je rešen.
+            return True
+        
+        vrstica, stolpec = mesto
+        for stevilka in self.kandidati(vrstica, stolpec):
+            self[mesto] = stevilka # lahko tut self[vrstica, stolpec] = stevilka ali self.vrstica[stolpec] = stevilka
+                # zdej zelimo rpevert ce se stvar v preostanku resi:
+            if self.resi_razveji_in_omeji_hitro():
+                return True
+            
+            self[mesto] = None # ce je prejsna stevilka napcana hocmo zbrisat stvilko in damo mesto kot prazno
+        return False
 
     # --- 8. naloga (dodatno): število rešitev ---------------------------------
 
@@ -466,7 +597,7 @@ def test_ni_v():
 
 def test_kandidati():
     s = Sudoku.iz_niza(LAHEK)
-    _test("kandidati(0, 2) == [1, 2, 4]", s.kandidati(0, 2) == [1, 2, 4])
+    _test("kandidati(0, 2) == [1, 2, 4]" + str(s.kandidati(0,2)), s.kandidati(0, 2) == [1, 2, 4])
     _test("kandidati(4, 4) == [5]", s.kandidati(4, 4) == [5])
     _test("kandidati(6, 0) == [1, 3, 9]", s.kandidati(6, 0) == [1, 3, 9])
 
