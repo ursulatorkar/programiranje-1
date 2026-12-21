@@ -22,13 +22,66 @@ Stroje pišemo in poganjamo na strani [turingmachine.io](https://turingmachine.i
 
 3. Sestavite stroj, ki od števila odšteje 1, npr. `1011` ↦ `1010`. Predpostavite, da je število večje od 0. Rezultat naj nima vodilnih ničel, torej `100` ↦ `11` in `1` ↦ `0`.
 
+<!-- input: '1000'
+blank: ' '
+start state: right
+table:
+  # scan to the rightmost digit
+  right:
+    [1,0]: R
+    ' '  : {L: carry}
+  # then carry the 1
+  carry:
+    0      : {write: 1, L}
+    [1,' ']: {write: 0, L: left}
+  left:
+    [0,1] : L
+    ' ' : {R: first}
+    
+  first:
+    1 : {L : last}
+    0 : {R : zero}
+    
+  zero:
+    1 : {L : last}
+    ' ': {L: done}
+    
+  last:
+    ' ' : {R : done}
+    0 : {write: ' ', R: done} 
+  done: -->
+
 4. Oglejte si stroj `addition.yml` s predavanj. Kateri del stroja od drugega števila odšteje 1 in kateri prvemu prišteje 1? Kako stroj ugotovi, da je končal?
 
 5. Sestavite stroj, ki preveri, ali je število deljivo s 3. Na koncu naj bo na traku `1`, če je, in `0`, če ni, npr. `110` ↦ `1`, `111` ↦ `0`, `1001` ↦ `1`.
 
+<!-- input: '1011'
+blank: ' '
+start state: q0
+table:
+  q0:
+    0: {write: ' ', R: q0}
+    1: {write: ' ', R: q1}
+    ' ': {write: 1, L: last}
+  q1:
+    0: {write: ' ', R: q0}
+    1: {write: ' ', R: q1}
+    ' ': {write: 0, L: last}
+  q2:
+    0: {write: ' ', R: q1}
+    1: {write: ' ', R: q2}
+    ' ': {write: 0, L: last}
+  last:
+    ' ': {R: done}
+  done: -->
+
+# stvar je deljiva s tri ce je sestevek stevk deljiv s 3 ampak to je tezko ker mormo sestevat;
+# 
+
 6. Sestavite stroj, ki preveri, ali je vhod oblike $0^n 1^n$ za neki $n \ge 0$, torej nekaj ničel, ki jim sledi enako število enic. Na koncu naj bo na traku `1` ali `0`, npr. `0011` ↦ `1`, `0101` ↦ `0`, `001` ↦ `0`.
 
 ## Različice Turingovih strojev
+
 
 Na predavanjih je Turingov stroj peterica $(\Gamma, \Box, Q, q_0, \delta)$ s prehodno funkcijo $\delta : \Gamma \times Q \rightharpoonup \Gamma \times Q \times \{ \mathtt{L}, \mathtt{R} \}$.
 
